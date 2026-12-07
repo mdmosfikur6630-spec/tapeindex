@@ -3,157 +3,163 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TapeIndex · Decentralized Search Engine &amp; Trust Registry for TapeOut DeWEB</title>
-  <meta name="description" content="Client-side BM25 full-text search and cryptographically verifiable trust registry for TapeOut DeWEB (tape://) sites—powered by TapeDB." />
+  <title>TapeIndex</title>
+  <meta name="description" content="Client-side search and signed trust registry for TapeOut DeWEB sites." />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
       <div class="brand">
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="#38d39f" />
-          <circle cx="13.5" cy="13.5" r="5.5" fill="none" stroke="#0c0f12" stroke-width="2.4" />
-          <path d="M18 18l4.5 4.5" stroke="#0c0f12" stroke-width="2.6" stroke-linecap="round" />
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5" />
+          <path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
-        <div>
-          <div class="brand-title">TapeIndex <span class="badge-powered">Powered by TapeDB</span></div>
-          <div class="brand-sub">Decentralized Full-Text Search &amp; Verifiable Trust Registry for DeWEB</div>
-        </div>
+        <span class="brand-title">TapeIndex</span>
       </div>
 
-      <div class="status-strip">
-        <div class="stat-pill"><span class="dot ok" id="integrity-dot"></span><span id="integrity-text">Merkle Verified</span></div>
-        <div class="stat-pill mono" title="Current TapeDB SHA-256 Merkle Root">root: <strong id="merkle-short">…</strong></div>
-        <div class="stat-pill mono">sites: <strong id="stat-sites">0</strong></div>
+      <div class="meta-strip mono">
+        <span id="integrity-text" class="meta-item">Verified</span>
+        <span class="meta-sep" aria-hidden="true">/</span>
+        <span class="meta-item" title="TapeDB SHA-256 Merkle root">root <strong id="merkle-short">—</strong></span>
+        <span class="meta-sep" aria-hidden="true">/</span>
+        <span class="meta-item"><strong id="stat-sites">0</strong> sites</span>
       </div>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="search-hero">
-      <h1>Search <span class="accent">tape://</span> DeWEB without trusting a server.</h1>
-      <p class="muted">
-        Instant client-side BM25 search across TapeOut containers, paired with ECDSA-signed trust &amp; risk attestations stored in <strong>TapeDB</strong>. Every result is backed by a live SHA-256 Merkle inclusion proof.
-      </p>
+    <section class="search-section">
+      <h1>Search TapeOut DeWEB</h1>
 
       <div class="search-box-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5" />
+          <path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
         <input
           id="search-input"
           type="search"
           autocomplete="off"
-          placeholder="Search apps, circuits, 中文名称, or paste tape://1.2.382 / #11648@0  (Press /)"
+          placeholder="Search sites, circuits, or tape:// addresses"
           aria-label="Search DeWEB sites"
         />
-        <span class="latency-tag mono" id="search-latency">0.0 ms</span>
+        <span class="search-trail">
+          <span class="latency-tag mono" id="search-latency"></span>
+          <kbd class="kbd" title="Press / to focus search">/</kbd>
+        </span>
       </div>
 
-      <div class="quick-chips">
-        <span class="dim small">Try:</span>
+      <div class="quick-row" aria-label="Sample queries">
         <button type="button" class="qchip" data-q="taperelay">taperelay</button>
         <button type="button" class="qchip" data-q="1.2.382">1.2.382</button>
         <button type="button" class="qchip" data-q="海豚">海豚</button>
-        <button type="button" class="qchip" data-q="database merkle">database merkle</button>
+        <button type="button" class="qchip" data-q="database">database</button>
         <button type="button" class="qchip" data-q="circuits">circuits</button>
         <button type="button" class="qchip" data-q="#11648@0">#11648@0</button>
       </div>
 
       <div class="filters-bar">
         <select id="f-category" aria-label="Filter by category">
-          <option value="all">All Categories</option>
+          <option value="all">All categories</option>
         </select>
         <select id="f-chain" aria-label="Filter by chain">
-          <option value="all">All Chains</option>
+          <option value="all">All chains</option>
         </select>
         <select id="f-status" aria-label="Filter by status">
-          <option value="all">All Statuses</option>
-          <option value="active">Active Only</option>
-          <option value="risk">Risk / Offline Only</option>
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="risk">Risk or offline</option>
         </select>
-        <label class="toggle-pill">
+        <label class="toggle-control">
           <input id="f-trusted" type="checkbox" />
-          <span>Trusted Curators Only</span>
+          <span>Trusted curators</span>
         </label>
         <div class="spacer"></div>
-        <button type="button" class="btn btn-primary btn-small" id="btn-open-submit">+ Submit Site</button>
+        <button type="button" class="btn btn-primary" id="btn-open-submit">Submit site</button>
       </div>
     </section>
 
-    <section class="toolbar-card">
-      <div class="mono small muted">
-        Curator ID: <strong class="accent" id="curator-id">…</strong>
+    <section class="toolbar" aria-label="Index tools">
+      <div class="curator-meta mono">
+        <span class="muted">Curator</span>
+        <span id="curator-id">—</span>
       </div>
       <div class="actions">
-        <button type="button" class="btn btn-small" id="btn-verify-index">Verify Full Index</button>
-        <button type="button" class="btn btn-small btn-danger" id="btn-tamper-sim">Simulate Phishing Tamper</button>
-        <button type="button" class="btn btn-small" id="btn-export">Export .tapeindex.json</button>
-        <label class="btn btn-small" for="import-input" style="margin:0;cursor:pointer">Import Snapshot</label>
+        <button type="button" class="btn" id="btn-verify-index">Verify index</button>
+        <button type="button" class="btn btn-danger" id="btn-tamper-sim">Test tamper rejection</button>
+        <button type="button" class="btn" id="btn-export">Export snapshot</button>
+        <label class="btn" for="import-input">Import snapshot</label>
         <input id="import-input" type="file" accept=".json" hidden />
       </div>
     </section>
 
-    <div id="global-alert" class="callout hidden"></div>
+    <div id="global-alert" class="callout hidden" role="status"></div>
 
     <section id="results-grid" class="results-grid" aria-live="polite"></section>
   </main>
 
-  <!-- INSPECT PROOF & ATTEST DRAWER -->
   <div id="modal-inspect" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inspect-title">
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <h2 id="inspect-title">Site Details</h2>
-          <div class="mono dim small" id="inspect-addr"></div>
+          <h2 id="inspect-title">Site details</h2>
+          <div class="mono muted small" id="inspect-addr"></div>
         </div>
-        <button type="button" class="btn btn-small" id="btn-close-inspect">Close ✕</button>
+        <button type="button" class="btn" id="btn-close-inspect">Close</button>
       </div>
 
       <div id="inspect-proof-status" class="callout"></div>
 
       <div class="split-2">
         <div>
-          <h3>Signed Trust &amp; Risk Attestations</h3>
+          <h3>Attestations</h3>
           <div id="inspect-attestations" class="att-list"></div>
 
-          <h3 style="margin-top:16px">Sign Your Own Attestation</h3>
+          <h3 class="section-sub">Add attestation</h3>
           <form id="attest-form" class="form-stack">
-            <select id="att-verdict">
-              <option value="verified">✓ Verified (safe &amp; authentic)</option>
-              <option value="warning">⚠ Warning (needs caution / unverified)</option>
-              <option value="risk">✕ High Risk (rug / phishing / offline)</option>
-            </select>
-            <input id="att-note" type="text" required placeholder="Short factual evidence note..." />
-            <input id="att-evidence" type="text" placeholder="Optional evidence URL (https:// or tape://)" />
-            <button type="submit" class="btn btn-primary btn-small">Sign &amp; Record Attestation</button>
+            <div>
+              <label for="att-verdict">Verdict</label>
+              <select id="att-verdict">
+                <option value="verified">Verified</option>
+                <option value="warning">Warning</option>
+                <option value="risk">High risk</option>
+              </select>
+            </div>
+            <div>
+              <label for="att-note">Note</label>
+              <input id="att-note" type="text" required placeholder="Observed state or audit finding" />
+            </div>
+            <div>
+              <label for="att-evidence">Evidence URL</label>
+              <input id="att-evidence" type="text" placeholder="https:// or tape://" />
+            </div>
+            <button type="submit" class="btn btn-primary">Sign attestation</button>
           </form>
         </div>
 
         <div>
-          <h3>SHA-256 Merkle Inclusion Proof</h3>
+          <h3>Merkle inclusion proof</h3>
           <pre id="inspect-proof-json" class="code-box"></pre>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- SUBMIT SITE MODAL -->
   <div id="modal-submit" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="submit-title">
     <div class="modal-card narrow">
       <div class="modal-head">
-        <h2 id="submit-title">Submit DeWEB Site to TapeIndex</h2>
-        <button type="button" class="btn btn-small" id="btn-close-submit">Close ✕</button>
+        <h2 id="submit-title">Submit site</h2>
+        <button type="button" class="btn" id="btn-close-submit">Close</button>
       </div>
-      <p class="muted small" style="margin-top:0">
-        Your submission is signed locally by your ECDSA keypair, saved in IndexedDB via TapeDB, and immediately indexed for BM25 search.
-      </p>
       <form id="submit-form" class="form-stack">
         <div>
-          <label for="sub-title">Project / Site Name</label>
-          <input id="sub-title" type="text" required placeholder="e.g. TapeCore Circuit Registry" />
+          <label for="sub-title">Name</label>
+          <input id="sub-title" type="text" required placeholder="TapeCore" />
         </div>
         <div>
-          <label for="sub-addr">DeWEB Address (<code>tape://</code>, <code>#id@proc</code>, <code>*.tapekit.org</code>, or <code>https://</code>)</label>
-          <input id="sub-addr" type="text" required placeholder="e.g. tape://1.2.500 or https://1-2-500.tapekit.org/" />
+          <label for="sub-addr">Address</label>
+          <input id="sub-addr" type="text" required placeholder="tape://1.2.500 or https://1-2-500.tapekit.org/" />
         </div>
         <div class="row-2">
           <div>
@@ -180,22 +186,22 @@
           </div>
         </div>
         <div>
-          <label for="sub-tags">Tags (comma-separated)</label>
-          <input id="sub-tags" type="text" placeholder="deweb, xlayer, circuits, open-source" />
+          <label for="sub-tags">Tags</label>
+          <input id="sub-tags" type="text" placeholder="deweb, xlayer, circuits" />
         </div>
         <div>
           <label for="sub-desc">Description</label>
-          <textarea id="sub-desc" rows="3" required placeholder="Concise description of what this DeWEB app does..."></textarea>
+          <textarea id="sub-desc" rows="3" required></textarea>
         </div>
-        <div id="submit-err" class="callout err hidden"></div>
-        <button type="submit" class="btn btn-primary">Sign &amp; Index Site</button>
+        <div id="submit-err" class="callout err hidden" role="alert"></div>
+        <button type="submit" class="btn btn-primary">Index site</button>
       </form>
     </div>
   </div>
 
   <footer class="footer wrap">
-    <div>TapeIndex · Decentralized DeWEB Search Engine powered by <strong>TapeDB</strong> (MIT)</div>
-    <div class="mono dim">100% Static · Zero External Assets · TapeKit Compliant</div>
+    <span>TapeIndex, backed by TapeDB</span>
+    <span class="mono muted">MIT</span>
   </footer>
 
   <script type="module" src="./app.js"></script>

@@ -38,7 +38,7 @@ async function loadOrCreateIdentity() {
   try {
     localStorage.setItem(IDENTITY_KEY, JSON.stringify(exportIdentity(id)));
   } catch {
-    // ignore storage errors
+    // ignore storage quota errors
   }
   return id;
 }
@@ -48,14 +48,14 @@ function populateFilters() {
   const catSel = $('#f-category');
   const prevCat = catSel.value;
   catSel.innerHTML =
-    '<option value="all">All Categories</option>' +
+    '<option value="all">All categories</option>' +
     st.categories.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   if (st.categories.includes(prevCat)) catSel.value = prevCat;
 
   const chainSel = $('#f-chain');
   const prevChain = chainSel.value;
   chainSel.innerHTML =
-    '<option value="all">All Chains</option>' +
+    '<option value="all">All chains</option>' +
     st.chains.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   if (st.chains.includes(prevChain)) chainSel.value = prevChain;
 }
@@ -68,15 +68,16 @@ function updateHeader() {
 }
 
 function trustBadgeHtml(trust) {
+  const signed = trust.score > 0 ? `+${trust.score}` : String(trust.score);
   const map = {
-    verified: ['trust-verified', `✓ Verified (${trust.score >= 0 ? '+' : ''}${trust.score})`],
-    caution: ['trust-caution', `⚠ Caution (${trust.score})`],
-    'high-risk': ['trust-high-risk', `✕ High Risk (${trust.score})`],
-    community: ['trust-community', `Community (${trust.score})`],
+    verified: ['trust-verified', `Verified ${signed}`],
+    caution: ['trust-caution', `Caution ${signed}`],
+    'high-risk': ['trust-high-risk', `High risk ${signed}`],
+    community: ['trust-community', `Community ${signed}`],
     unrated: ['trust-unrated', 'Unrated'],
   };
   const [cls, label] = map[trust.tier] ?? map.unrated;
-  return `<span class="trust-badge ${cls}">${esc(label)}</span>`;
+  return `<span class="trust-label ${cls}">${esc(label)}</span>`;
 }
 
 function renderResults() {
@@ -88,12 +89,14 @@ function renderResults() {
 
   const t0 = performance.now();
   const hits = idx.search(query, { category, chain, status, trustedOnly, limit: 60 });
-  const ms = (performance.now() - t0).toFixed(2);
-  $('#search-latency').textContent = `${ms} ms · ${hits.length} hit${hits.length === 1 ? '' : 's'}`;
+  const ms = (performance.now() - t0).toFixed(1);
+  $('#search-latency').textContent = query.trim()
+    ? `${hits.length} in ${ms} ms`
+    : `${hits.length} sites`;
 
   const grid = $('#results-grid');
   if (!hits.length) {
-    grid.innerHTML = `<div class="callout muted" style="grid-column:1/-1">No DeWEB sites matched <code>${esc(query || 'these filters')}</code>. Try another query or click <strong>+ Submit Site</strong> to index one.</div>`;
+    grid.innerHTML = `<div class="callout" style="grid-column:1/-1">No sites match <code>${esc(query || 'these filters')}</code>. Clear the filters or submit a new site.</div>`;
     return;
   }
 
@@ -112,16 +115,14 @@ function renderResults() {
           </div>
           <p class="site-desc">${esc(site.description)}</p>
           <div class="tag-row">
-            <span class="tag chain">${esc(site.chain)}</span>
-            <span class="tag chain">${esc(site.category)}</span>
-            ${(site.tags ?? []).slice(0, 5).map((t) => `<span class="tag">#${esc(t)}</span>`).join('')}
+            <span class="tag meta">${esc(site.chain)}</span>
+            <span class="tag meta">${esc(site.category)}</span>
+            ${(site.tags ?? []).slice(0, 4).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
           </div>
           <div class="card-foot">
-            <div class="mono dim small">
-              curators: ${trust.uniqueCurators} · op: ${esc(site._opHash.slice(0, 10))}…
-            </div>
+            <span class="card-meta mono">${trust.uniqueCurators} curator${trust.uniqueCurators === 1 ? '' : 's'}</span>
             <div class="actions">
-              <button type="button" class="btn btn-small" data-inspect="${esc(site._id)}">Proof &amp; Attest</button>
+              <button type="button" class="btn" data-inspect="${esc(site._id)}">Inspect</button>
               ${
                 openUrl
                   ? `<a class="card-link" href="${esc(openUrl)}" target="_blank" rel="noopener noreferrer">Open ↗</a>`
@@ -145,15 +146,15 @@ async function openInspectModal(siteId) {
   if (!detail) return;
 
   $('#inspect-title').textContent = detail.title;
-  $('#inspect-addr').textContent = `${detail.canonicalAddress || detail.address} · ${detail.chain} · ${detail.category}`;
+  $('#inspect-addr').textContent = `${detail.canonicalAddress || detail.address} (${detail.chain})`;
 
   const proof = idx.getSiteProof(siteId);
   const verified = await idx.verifyProof(proof, idx.merkleRoot);
   const statusEl = $('#inspect-proof-status');
   statusEl.className = `callout ${verified ? 'ok' : 'err'}`;
   statusEl.innerHTML = verified
-    ? `<strong>Merkle Inclusion Verified ✓</strong> Record leaf <code>${esc(proof.leafHash.slice(0, 18))}…</code> proves inclusion in TapeDB root <code>${esc(proof.root.slice(0, 18))}…</code> (${proof.proof.length} steps).`
-    : '<strong>Merkle Proof Failed ✕</strong> Record does not match current TapeDB root.';
+    ? `Merkle proof verified. Leaf <code>${esc(proof.leafHash.slice(0, 16))}…</code> matches root <code>${esc(proof.root.slice(0, 16))}…</code> in ${proof.proof.length} steps.`
+    : 'Merkle proof failed. Record does not match the current TapeDB root.';
 
   $('#inspect-proof-json').textContent = JSON.stringify(proof, null, 2);
 
@@ -164,15 +165,15 @@ async function openInspectModal(siteId) {
         .map(
           (a) => `
           <div class="att-item">
-            <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px">
-              <strong class="mono">${esc(a.verdict.toUpperCase())}</strong>
-              <span class="mono dim small">${esc(a.authorId)}</span>
+            <div class="att-head mono">
+              <span>${esc(a.verdict)}</span>
+              <span class="muted">${esc(a.authorId)}</span>
             </div>
-            <div class="muted">${esc(a.note || '(no note)')}</div>
+            <div class="muted">${esc(a.note || 'No note')}</div>
           </div>`
         )
         .join('')
-    : '<div class="muted small">No attestations matching current curator filter yet.</div>';
+    : '<div class="muted small">No attestations match the current curator filter.</div>';
 
   $('#modal-inspect').classList.remove('hidden');
 }
@@ -183,7 +184,6 @@ async function runPhishingTamperSim() {
   const targetOp = forged.ops.find((o) => o.collection === 'sites');
   if (!targetOp) return;
 
-  // Attacker silently hijacks a legitimate listing's address to a phishing URL
   targetOp.data.address = 'https://evil-phishing-drain.example/';
   targetOp.data.gatewayUrl = 'https://evil-phishing-drain.example/';
   delete forged.snapshotHash;
@@ -191,10 +191,10 @@ async function runPhishingTamperSim() {
   const verifier = await createTapeIndex({ name: idx.db.name, seed: false, localAdapter: new MemoryAdapter() });
   try {
     await verifier.importSnapshot(forged);
-    showAlert('Unexpected: forged listing was accepted!', 'err');
+    showAlert('Tampered snapshot was not rejected.', 'err');
   } catch (err) {
     showAlert(
-      `<strong>Phishing Tamper Attack Blocked ✓</strong> Malicious index node altered a site URL; TapeDB rejected the snapshot before indexing:<br><span class="mono">${esc(err.message)}</span>`,
+      `Tampered snapshot rejected before indexing. <span class="mono">${esc(err.message)}</span>`,
       'ok'
     );
   }
@@ -214,7 +214,6 @@ async function boot() {
   updateHeader();
   renderResults();
 
-  // Search & filters
   $('#search-input').addEventListener('input', renderResults);
   $('#f-category').addEventListener('change', renderResults);
   $('#f-chain').addEventListener('change', renderResults);
@@ -228,7 +227,6 @@ async function boot() {
     });
   });
 
-  // Press '/' to focus search
   window.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
       e.preventDefault();
@@ -239,7 +237,6 @@ async function boot() {
     }
   });
 
-  // Modals
   $('#btn-close-inspect').addEventListener('click', () => $('#modal-inspect').classList.add('hidden'));
   $('#btn-open-submit').addEventListener('click', () => {
     $('#submit-err').classList.add('hidden');
@@ -247,7 +244,6 @@ async function boot() {
   });
   $('#btn-close-submit').addEventListener('click', () => $('#modal-submit').classList.add('hidden'));
 
-  // Attest form
   $('#attest-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!activeInspectSiteId) return;
@@ -263,11 +259,10 @@ async function boot() {
       renderResults();
       await openInspectModal(activeInspectSiteId);
     } catch (err) {
-      showAlert(`<strong>Attestation failed:</strong> ${esc(err.message)}`, 'err');
+      showAlert(`Attestation failed: ${esc(err.message)}`, 'err');
     }
   });
 
-  // Submit new DeWEB site
   $('#submit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errBox = $('#submit-err');
@@ -287,29 +282,26 @@ async function boot() {
       updateHeader();
       $('#search-input').value = res.site.title;
       renderResults();
-      showAlert(`<strong>Indexed &amp; Signed ✓</strong> Added <code>${esc(res.site.canonicalAddress)}</code> to your verifiable TapeIndex.`, 'ok');
+      showAlert(`Indexed <code>${esc(res.site.canonicalAddress)}</code>.`, 'ok');
     } catch (err) {
       errBox.textContent = err.message;
       errBox.classList.remove('hidden');
     }
   });
 
-  // Full index integrity check
   $('#btn-verify-index').addEventListener('click', async () => {
     const rep = await idx.verifyIntegrity();
-    $('#integrity-dot').className = `dot ${rep.ok ? 'ok' : 'err'}`;
-    $('#integrity-text').textContent = rep.ok ? `Verified (${rep.checkedOps} ops)` : 'Integrity Failed';
+    $('#integrity-text').textContent = rep.ok ? `Verified (${rep.checkedOps} ops)` : 'Integrity failed';
     showAlert(
       rep.ok
-        ? `<strong>Full Index Verified ✓</strong> Checked ${rep.checkedOps} ECDSA-signed TapeDB operations and SHA-256 Merkle root <code>${esc(rep.merkleRoot.slice(0, 22))}…</code>.`
-        : `<strong>Integrity Failed ✕</strong> ${esc(rep.errors.map((e) => e.reason).join('; '))}`,
+        ? `Verified ${rep.checkedOps} signed operations against root <code>${esc(rep.merkleRoot.slice(0, 18))}…</code>.`
+        : `Integrity check failed: ${esc(rep.errors.map((e) => e.reason).join('; '))}`,
       rep.ok ? 'ok' : 'err'
     );
   });
 
   $('#btn-tamper-sim').addEventListener('click', runPhishingTamperSim);
 
-  // Export & Import Snapshot
   $('#btn-export').addEventListener('click', async () => {
     const snap = await idx.exportSnapshot();
     const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
@@ -331,11 +323,11 @@ async function boot() {
       updateHeader();
       renderResults();
       showAlert(
-        `<strong>Curator Snapshot Verified &amp; Merged ✓</strong> Accepted ${res.accepted} new signed op(s). SHA-256: <code>${esc(res.verifiedSnapshotHash.slice(0, 20))}…</code>`,
+        `Merged ${res.accepted} signed operation${res.accepted === 1 ? '' : 's'}. Snapshot SHA-256: <code>${esc(res.verifiedSnapshotHash.slice(0, 18))}…</code>`,
         'ok'
       );
     } catch (err) {
-      showAlert(`<strong>Snapshot Rejected ✕</strong> ${esc(err.message)}`, 'err');
+      showAlert(`Snapshot rejected: ${esc(err.message)}`, 'err');
     }
     e.target.value = '';
   });
