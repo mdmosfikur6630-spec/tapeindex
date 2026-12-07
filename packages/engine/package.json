@@ -1,0 +1,25 @@
+{
+  "name": "@tapeindex/engine",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Decentralized BM25 full-text search engine & verifiable trust registry for TapeOut DeWEB, powered by TapeDB",
+  "main": "./src/index.js",
+  "types": "./src/types.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "keywords": [
+    "tapeout",
+    "tapedb",
+    "deweb",
+    "search",
+    "bm25",
+    "merkle",
+    "trust-registry",
+    "xlayer"
+  ],
+  "license": "MIT"
+}

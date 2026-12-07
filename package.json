@@ -1,0 +1,19 @@
+{
+  "name": "tapeindex-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TapeIndex — Decentralized full-text search engine & verifiable trust registry for TapeOut DeWEB, powered by TapeDB",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test packages/engine/test/*.test.js",
+    "build:demo": "node scripts/build-demo.mjs",
+    "verify:deweb": "node scripts/verify-deweb.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,23 @@
+{
+  "spec": "tapekit-deweb-manifest/v1",
+  "totalFiles": 4,
+  "totalBytes": 101438,
+  "files": {
+    "app.js": {
+      "size": 12707,
+      "sha256": "6ff3e4519f586a3980c3e863e1233e7c33e283fd6d7dfac331d4cfae6bec9c8d"
+    },
+    "index.html": {
+      "size": 9538,
+      "sha256": "e8e10a0d781edd513b74d0a80c707e6a831c10c94fbb46391afe0185429d6814"
+    },
+    "styles.css": {
+      "size": 9217,
+      "sha256": "a2478c87a66f54c22d09bc51b60f602a370556e095dd6361f0da5e4fd3105ad2"
+    },
+    "tapeindex.bundle.js": {
+      "size": 69976,
+      "sha256": "90065a9a79d4db7bb1e9ce3148fffb1be623345dfb1f1aa8d53387486e05ba77"
+    }
+  }
+}
